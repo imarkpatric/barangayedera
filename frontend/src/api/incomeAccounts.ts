@@ -10,16 +10,20 @@ const COLLECTION = 'income_accounts'
 export interface IncomeAccountData {
   coa_code?: string
   name?: string
+  category?: string
   fiscal_year?: number
   budgeted_amount?: number
+  is_active?: boolean
   notes?: string
 }
 
 export interface ApiIncomeAccount extends RecordModel {
   coa_code: string
   name: string
+  category?: string
   fiscal_year: number
   budgeted_amount: number
+  is_active?: boolean
   notes: string
   created_by?: string
   created: string

@@ -15,7 +15,62 @@ export interface DemographicsReport {
   senior: number
   pwd: number
   fourPs: number
-  ageGroups: { under18: number; adult: number; senior: number }
+  ageGroups: {
+    under18: number
+    adult: number
+    senior: number
+    unknown?: number
+  }
+}
+
+function computeAge(dobStr?: string, fallbackAge?: number): number | null {
+  if (dobStr) {
+    const trimmed = dobStr.trim()
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed)
+    let dob: Date | null = null
+
+    if (match) {
+      const year = Number(match[1])
+      const month = Number(match[2]) - 1
+      const day = Number(match[3])
+      dob = new Date(Date.UTC(year, month, day))
+      if (
+        dob.getUTCFullYear() !== year ||
+        dob.getUTCMonth() !== month ||
+        dob.getUTCDate() !== day
+      ) {
+        dob = null
+      }
+    } else {
+      const parsed = new Date(trimmed.replace(' ', 'T'))
+      if (!Number.isNaN(parsed.getTime())) {
+        dob = parsed
+      }
+    }
+
+    if (dob) {
+      const now = new Date()
+      let age = now.getUTCFullYear() - dob.getUTCFullYear()
+      const monthDiff = now.getUTCMonth() - dob.getUTCMonth()
+      if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dob.getUTCDate())) {
+        age--
+      }
+      if (age >= 0 && age <= 130) {
+        return age
+      }
+    }
+  }
+
+  if (
+    typeof fallbackAge === 'number' &&
+    Number.isFinite(fallbackAge) &&
+    fallbackAge > 0 &&
+    fallbackAge <= 130
+  ) {
+    return fallbackAge
+  }
+
+  return null
 }
 
 export async function getDemographicsReport(): Promise<DemographicsReport> {
@@ -32,19 +87,28 @@ export async function getDemographicsReport(): Promise<DemographicsReport> {
     let under18 = 0
     let adult = 0
     let seniorCount = 0
+    let unknownAge = 0
 
     for (const r of residents) {
-      const purok = r.sitio_purok || 'Unknown'
+      const purok = r.sitio_purok?.trim() || 'Unknown'
       bySitioPurok[purok] = (bySitioPurok[purok] || 0) + 1
-      byCivilStatus[r.civil_status] = (byCivilStatus[r.civil_status] || 0) + 1
+
+      const civilStatus = r.civil_status?.trim() || 'Unspecified'
+      byCivilStatus[civilStatus] = (byCivilStatus[civilStatus] || 0) + 1
+
       if (r.sex === 'Male') male++
       else if (r.sex === 'Female') female++
+
       if (r.registered_voter) voters++
       if (r.senior_citizen) seniors++
       if (r.pwd) pwd++
       if (r.government_assistance_programs?.includes('4Ps')) fourPs++
-      if (r.age < 18) under18++
-      else if (r.age >= 60) seniorCount++
+
+      const residentWithDob = r as typeof r & { date_of_birth?: string }
+      const age = computeAge(residentWithDob.date_of_birth, r.age)
+      if (age === null) unknownAge++
+      else if (age < 18) under18++
+      else if (age >= 60) seniorCount++
       else adult++
     }
 
@@ -57,7 +121,12 @@ export async function getDemographicsReport(): Promise<DemographicsReport> {
       senior: seniors,
       pwd,
       fourPs,
-      ageGroups: { under18, adult: adult, senior: seniorCount },
+      ageGroups: {
+        under18,
+        adult,
+        senior: seniorCount,
+        unknown: unknownAge,
+      },
     }
   } catch {
     return {
@@ -69,7 +138,7 @@ export async function getDemographicsReport(): Promise<DemographicsReport> {
       senior: 0,
       pwd: 0,
       fourPs: 0,
-      ageGroups: { under18: 0, adult: 0, senior: 0 },
+      ageGroups: { under18: 0, adult: 0, senior: 0, unknown: 0 },
     }
   }
 }
@@ -93,8 +162,10 @@ export async function getDocumentsReport(): Promise<DocumentsReport> {
     let todayRequests = 0
 
     for (const d of docs) {
-      byStatus[d.status] = (byStatus[d.status] || 0) + 1
-      byType[d.document_type] = (byType[d.document_type] || 0) + 1
+      const status = d.status?.trim() || 'Unknown'
+      const docType = d.document_type?.trim() || 'Unknown'
+      byStatus[status] = (byStatus[status] || 0) + 1
+      byType[docType] = (byType[docType] || 0) + 1
       if (d.requested_at && d.requested_at.startsWith(todayStr)) {
         todayRequests++
       }
@@ -131,8 +202,10 @@ export async function getBlotterReport(): Promise<BlotterReport> {
     const byIncidentType: Record<string, number> = {}
 
     for (const b of blotters) {
-      byStatus[b.status] = (byStatus[b.status] || 0) + 1
-      byIncidentType[b.incident_type] = (byIncidentType[b.incident_type] || 0) + 1
+      const status = b.status?.trim() || 'Unknown'
+      const incidentType = b.incident_type?.trim() || 'Unknown'
+      byStatus[status] = (byStatus[status] || 0) + 1
+      byIncidentType[incidentType] = (byIncidentType[incidentType] || 0) + 1
     }
 
     return {
@@ -168,10 +241,12 @@ export async function getAssetsReport(): Promise<AssetsReport> {
     let totalValue = 0
 
     for (const a of assets) {
-      byType[a.asset_type] = (byType[a.asset_type] || 0) + 1
-      byCondition[a.condition] = (byCondition[a.condition] || 0) + 1
-      const s = a.status ?? 'unknown'
-      byStatus[s] = (byStatus[s] || 0) + 1
+      const assetType = a.asset_type?.trim() || 'Unknown'
+      const condition = a.condition?.trim() || 'Unknown'
+      const status = a.status?.trim() || 'Unknown'
+      byType[assetType] = (byType[assetType] || 0) + 1
+      byCondition[condition] = (byCondition[condition] || 0) + 1
+      byStatus[status] = (byStatus[status] || 0) + 1
       totalValue += a.current_value ?? 0
     }
 
@@ -208,7 +283,8 @@ export async function getVisitorsReport(): Promise<VisitorsReport> {
     let activeVisits = 0
 
     for (const v of visitors) {
-      byPurpose[v.purpose] = (byPurpose[v.purpose] || 0) + 1
+      const purpose = v.purpose?.trim() || 'Unknown'
+      byPurpose[purpose] = (byPurpose[purpose] || 0) + 1
       if (!v.time_out) {
         activeVisits++
       }

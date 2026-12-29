@@ -14,8 +14,10 @@ import { AssetsPage } from '@/features/assets'
 import { CalendarPage } from '@/features/calendar'
 import { AgendaPage } from '@/features/agenda'
 import { ReportsPage } from '@/features/reports'
-import { BudgetOverview, RevenueTracking, FundSources, Disbursements, FinanceAudit, Appropriations } from '@/features/finance'
+import { BulkImportPage } from '@/features/residents'
 
+
+import { BudgetOverview, RevenueTracking, FundSources, IncomeAccounts, Disbursements, FinanceAudit, Appropriations } from '@/features/finance'
 export default function AppRoutes() {
   return (
     <Routes>
@@ -49,6 +51,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute roles={['admin', 'staff', 'viewer']}>
               <ResidentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="residents/import"
+          element={
+            <ProtectedRoute roles={['admin', 'staff']}>
+              <BulkImportPage />
             </ProtectedRoute>
           }
         />
@@ -153,6 +163,15 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute roles={['admin', 'staff']}>
               <FundSources />
+              
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/income-accounts"
+          element={
+            <ProtectedRoute roles={['admin', 'staff']}>
+              <IncomeAccounts />
             </ProtectedRoute>
           }
         />

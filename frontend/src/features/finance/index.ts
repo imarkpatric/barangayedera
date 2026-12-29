@@ -3,4 +3,6 @@ export { RevenueTracking } from './RevenueTracking'
 export { FundSources } from './FundSources'
 export { Disbursements } from './Disbursements'
 export { FinanceAudit } from './FinanceAudit'
+export { IncomeAccounts } from './IncomeAccounts'
 export { Appropriations } from './Appropriations'
+

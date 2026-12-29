@@ -75,6 +75,12 @@ export function Appropriations() {
     loadAuditLogs(a.id)
   }
 
+  function openCreatePanel() {
+    setEditId(null)
+    setForm({ fiscal_year: currentYear, fund_source: '', expense_class: 'MOOE', item_name: '', appropriated_amount: 0, notes: '' })
+    setShowForm(true)
+  }
+
   function openEditPanel(a: ApiAppropriation) {
     setEditId(a.id)
     setForm({
@@ -154,36 +160,45 @@ export function Appropriations() {
       render: (a) => `₱${Number(a.disbursed_amount).toLocaleString()}` },
   ]
 
-  const toolbarActions = (
+  const toolbarActions = getCurrentUser()?.role === 'admin' ? (
     <div className="flex items-center gap-1">
-      {getCurrentUser()?.role === 'admin' && (
-        <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
-          <Download className="size-3" /> Export
-        </Button>
-      )}
-      <Button variant="ghost" size="sm" className="gap-0.5 rounded-md text-blue-400 hover:text-blue-300 h-6 text-xs" onClick={() => { setEditId(null); setForm({ fiscal_year: currentYear, fund_source: '', expense_class: 'MOOE', item_name: '', appropriated_amount: 0, notes: '' }); setShowForm(true) }}>
-        <Plus className="size-3" />
-        Add
+      <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
+        <Download className="size-3" /> Export
       </Button>
     </div>
-  )
+  ) : null
 
   return (
     <>
       <div className="-ml-4 -mr-4 sm:-ml-6 sm:-mr-6 lg:-ml-8 lg:-mr-8 -mt-4 sm:-mt-6 lg:-mt-8 -mb-4 sm:-mb-6 lg:-mb-8 h-[calc(100vh-56px)] h-[calc(100dvh-60px)] md:h-[calc(100dvh-52px)] flex flex-col overflow-hidden">
-          <DataTable
-            title="APPROPRIATIONS"
-            toolbarActions={toolbarActions}
-            columns={columns}
-            data={appropriations}
-            loading={loading}
-            onRowClick={handleFlyout}
-            emptyState={<p className="text-center text-muted-foreground py-6">No appropriations found</p>}
-            rowKey={(a) => a.id}
-            toolbar
-            exportable
-          />
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border/70 bg-card shrink-0">
+          <h1 className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">Appropriations</h1>
+          <Button size="sm" className="h-7 text-xs gap-1" onClick={openCreatePanel}>
+            <Plus className="size-3.5" />
+            Add Appropriation
+          </Button>
         </div>
+        <DataTable
+          title="APPROPRIATIONS"
+          toolbarActions={toolbarActions}
+          columns={columns}
+          data={appropriations}
+          loading={loading}
+          onRowClick={handleFlyout}
+          emptyState={
+            <div className="flex flex-col items-center justify-center gap-3 py-8">
+              <p className="text-sm text-muted-foreground">No appropriations found</p>
+              <Button size="sm" variant="outline" className="gap-1" onClick={openCreatePanel}>
+                <Plus className="size-3.5" />
+                Add first appropriation
+              </Button>
+            </div>
+          }
+          rowKey={(a) => a.id}
+          toolbar
+          exportable
+        />
+      </div>
 
       <DetailPanel
         open={!!flyout}

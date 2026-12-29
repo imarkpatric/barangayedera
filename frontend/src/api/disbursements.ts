@@ -2,11 +2,10 @@ import type { RecordModel } from 'pocketbase'
 import { getClient } from './client'
 import { handleApiError } from './errorHandler'
 import type { ApiAppropriation } from './appropriations'
-import { getAppropriation } from './appropriations'
+import { getAppropriation, updateAppropriation } from './appropriations'
 import { deductFundSourceBalance, restoreFundSourceBalance } from './fundSources'
 import { getCurrentUser } from '@/auth/session'
 import { createFinanceAuditLog } from './financeAudit'
-
 import { createActivity } from './activity'
 
 const COLLECTION = 'disbursements'
@@ -37,6 +36,33 @@ export interface ApiDisbursement extends RecordModel {
   expand?: { appropriation?: ApiAppropriation }
 }
 
+export async function syncAppropriationDisbursedAmount(appropriationId: string): Promise<void> {
+  if (!appropriationId) return
+  try {
+    const pb = getClient()
+    const items = await pb.collection<ApiDisbursement>(COLLECTION).getFullList({
+      filter: pb.filter('appropriation={:id}', { id: appropriationId }),
+    })
+    const totalDisbursed = items.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+    const appr = await getAppropriation(appropriationId)
+
+    const patch: { disbursed_amount: number; fully_disbursed_date?: string } = {
+      disbursed_amount: totalDisbursed,
+    }
+    if (appr.appropriated_amount > 0 && totalDisbursed >= appr.appropriated_amount) {
+      if (!appr.fully_disbursed_date) {
+        patch.fully_disbursed_date = new Date().toISOString()
+      }
+    } else if (appr.fully_disbursed_date) {
+      patch.fully_disbursed_date = ''
+    }
+
+    await updateAppropriation(appropriationId, patch)
+  } catch (e) {
+    console.error('Failed to sync appropriation disbursed_amount:', e)
+  }
+}
+
 export async function getDisbursements(startDate?: string, endDate?: string): Promise<ApiDisbursement[]> {
   try {
     let filter = ''
@@ -61,13 +87,19 @@ export async function createDisbursement(data: DisbursementData): Promise<ApiDis
     })
     createFinanceAuditLog('create', COLLECTION, result.id, `created disbursements: ${data.particular || ''}`, data.amount)
     createActivity('create', COLLECTION, result.id, `Created disbursement: ${data.particular || ''} — ₱${data.amount}`)
-    if (data.appropriation && data.amount && data.amount > 0) {
-      try {
-        const appr = await getAppropriation(data.appropriation)
-        if (appr.fund_source) {
-          await deductFundSourceBalance(appr.fund_source, data.amount, `disbursement: ${data.particular || appr.item_name}`)
+
+    if (data.appropriation) {
+      await syncAppropriationDisbursedAmount(data.appropriation)
+      if (data.amount && data.amount > 0) {
+        try {
+          const appr = await getAppropriation(data.appropriation)
+          if (appr.fund_source) {
+            await deductFundSourceBalance(appr.fund_source, data.amount, `disbursement: ${data.particular || appr.item_name}`)
+          }
+        } catch (e) {
+          console.error('Failed to deduct fund source balance:', e)
         }
-      } catch {}
+      }
     }
     return result
   }
@@ -76,9 +108,18 @@ export async function createDisbursement(data: DisbursementData): Promise<ApiDis
 
 export async function updateDisbursement(id: string, data: Partial<DisbursementData>): Promise<ApiDisbursement> {
   try {
+    const previous = await getDisbursement(id)
     const result = await getClient().collection<ApiDisbursement>(COLLECTION).update(id, data)
     createFinanceAuditLog('update', COLLECTION, result.id, `updated disbursements`, result.amount)
     createActivity('update', COLLECTION, id, `Updated disbursement: ₱${result.amount}`)
+
+    const affectedIds = new Set<string>()
+    if (previous.appropriation) affectedIds.add(previous.appropriation)
+    if (result.appropriation) affectedIds.add(result.appropriation)
+
+    for (const apprId of affectedIds) {
+      await syncAppropriationDisbursedAmount(apprId)
+    }
     return result
   }
   catch (e) { throw handleApiError(e) }
@@ -90,13 +131,19 @@ export async function deleteDisbursement(id: string): Promise<boolean> {
     await getClient().collection<ApiDisbursement>(COLLECTION).delete(id)
     createFinanceAuditLog('delete', COLLECTION, id, `deleted disbursements`)
     createActivity('delete', COLLECTION, id, 'Deleted disbursement')
-    if (existing.appropriation && existing.amount > 0) {
-      try {
-        const appr = await getAppropriation(existing.appropriation)
-        if (appr.fund_source) {
-          await restoreFundSourceBalance(appr.fund_source, existing.amount, `disbursement deleted: ${existing.particular || appr.item_name}`)
+
+    if (existing.appropriation) {
+      await syncAppropriationDisbursedAmount(existing.appropriation)
+      if (existing.amount > 0) {
+        try {
+          const appr = await getAppropriation(existing.appropriation)
+          if (appr.fund_source) {
+            await restoreFundSourceBalance(appr.fund_source, existing.amount, `disbursement deleted: ${existing.particular || appr.item_name}`)
+          }
+        } catch (e) {
+          console.error('Failed to restore fund source balance:', e)
         }
-      } catch {}
+      }
     }
     return true
   }

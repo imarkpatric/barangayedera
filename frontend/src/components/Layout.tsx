@@ -55,11 +55,11 @@ export default function Layout() {
           <Menu className="size-5" />
         </button>
         <img
-          src="/icon-logo.png"
+          src="/icon-logo.webp"
           alt="BarangayOS"
           className="size-8 shrink-0 rounded-md object-contain"
         />
-        <span className="font-display text-sm font-semibold">BarangayOS</span>
+        <span className="font-display text-sm font-semibold">LGU EDERA</span>
       </header>
 
       <Sidebar pinned={pinned} onTogglePin={togglePinned} mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen} />
@@ -67,11 +67,7 @@ export default function Layout() {
         {/* Desktop sticky header strip */}
         {brgyName && (
           <div className="sticky top-0 z-30 hidden border-b bg-card px-5 py-2 md:flex md:items-center motion-fade-in">
-            <img
-              src="/standard-logo.png"
-              alt=""
-              className="h-10 w-auto object-contain shrink-0"
-            />
+      
             <h1 className="flex-1 text-center font-display text-sm font-semibold text-muted-foreground tracking-tight">
               Barangay {brgyName}
               {municipality && (
@@ -89,34 +85,7 @@ export default function Layout() {
                 </>
               )}
             </h1>
-            <div className="flex items-center justify-end gap-2.5 shrink-0">
-              <a
-                href="https://github.com/rodneydelacruz/barangayos/blob/main/docs/PRIVACY_NOTICE.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold text-blue-600 underline decoration-blue-600/30 transition-colors hover:text-blue-800 hover:decoration-blue-800 dark:text-blue-400 dark:decoration-blue-400/30 dark:hover:text-blue-300 dark:hover:decoration-blue-300"
-              >
-                Privacy Notice
-              </a>
-              <span className="text-xs text-muted-foreground/40">·</span>
-              <a
-                href="https://github.com/rodneydelacruz/barangayos/blob/main/docs/TERMS_OF_USE.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold text-blue-600 underline decoration-blue-600/30 transition-colors hover:text-blue-800 hover:decoration-blue-800 dark:text-blue-400 dark:decoration-blue-400/30 dark:hover:text-blue-300 dark:hover:decoration-blue-300"
-              >
-                Terms of Use
-              </a>
-              <span className="text-xs text-muted-foreground/40">·</span>
-              <a
-                href="https://github.com/rodneydelacruz/barangayos/blob/main/docs/DATA_PROCESSING_AGREEMENT.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold text-blue-600 underline decoration-blue-600/30 transition-colors hover:text-blue-800 hover:decoration-blue-800 dark:text-blue-400 dark:decoration-blue-400/30 dark:hover:text-blue-300 dark:hover:decoration-blue-300"
-              >
-                DPA
-              </a>
-            </div>
+           
           </div>
         )}
         <div key={location.pathname} className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8 motion-fade-in motion-slide-up">

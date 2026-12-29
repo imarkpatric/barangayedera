@@ -60,6 +60,11 @@ export function RevenueTracking() {
 
   useEffect(() => { load() }, [])
 
+  function openCreatePanel() {
+    setForm({ revenue_date: today(), income_account: '', fund_source: '', category: 'document_fee', source: '', amount: 0, or_no: '', remarks: '' })
+    setShowForm(true)
+  }
+
   async function handleSave() {
     try {
       await createRevenue(form)
@@ -95,23 +100,24 @@ export function RevenueTracking() {
       render: (r) => <span className="font-mono text-xs">{r.or_no || '—'}</span> },
   ]
 
-  const toolbarActions = (
+  const toolbarActions = getCurrentUser()?.role === 'admin' ? (
     <div className="flex items-center gap-1">
-      {getCurrentUser()?.role === 'admin' && (
-        <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
-          <Download className="size-3" /> Export
-        </Button>
-      )}
-      <Button variant="ghost" size="sm" className="gap-0.5 rounded-md text-blue-400 hover:text-blue-300 h-6 text-xs" onClick={() => setShowForm(true)}>
-        <Plus className="size-3" />
-        Add
+      <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
+        <Download className="size-3" /> Export
       </Button>
     </div>
-  )
+  ) : null
 
   return (
     <>
       <div className="-ml-4 -mr-4 sm:-ml-6 sm:-mr-6 lg:-ml-8 lg:-mr-8 -mt-4 sm:-mt-6 lg:-mt-8 -mb-4 sm:-mb-6 lg:-mb-8 h-[calc(100vh-56px)] h-[calc(100dvh-60px)] md:h-[calc(100dvh-52px)] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border/70 bg-card shrink-0">
+          <h1 className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">Revenue Tracking</h1>
+          <Button size="sm" className="h-7 text-xs gap-1" onClick={openCreatePanel}>
+            <Plus className="size-3.5" />
+            Add Revenue
+          </Button>
+        </div>
         <DataTable
           title="REVENUE TRACKING"
           toolbarActions={toolbarActions}
@@ -119,7 +125,15 @@ export function RevenueTracking() {
           data={revenues}
           loading={loading}
           onRowClick={(r) => setFlyout(r)}
-          emptyState={<p className="text-center text-muted-foreground py-6">No revenue records found</p>}
+          emptyState={
+            <div className="flex flex-col items-center justify-center gap-3 py-8">
+              <p className="text-sm text-muted-foreground">No revenue records found</p>
+              <Button size="sm" variant="outline" className="gap-1" onClick={openCreatePanel}>
+                <Plus className="size-3.5" />
+                Add first revenue
+              </Button>
+            </div>
+          }
           rowKey={(r) => r.id}
           toolbar
           exportable

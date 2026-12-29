@@ -58,6 +58,12 @@ export function FundSources() {
     } catch (_) {}
   }
 
+  function openCreatePanel() {
+    setEditing(null)
+    setForm({ name: '', code: '', statutory_rule: 'none', current_balance: 0, original_balance: 0, fiscal_year: currentYear, is_active: true, description: '', notes: '' })
+    setShowForm(true)
+  }
+
   function openEditPanel(s: ApiFundSource) {
     setEditing(s)
     setForm({
@@ -115,28 +121,24 @@ export function FundSources() {
       ) },
   ]
 
-  const toolbarActions = (
+  const toolbarActions = getCurrentUser()?.role === 'admin' ? (
     <div className="flex items-center gap-1">
-      {getCurrentUser()?.role === 'admin' && (
-        <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
-          <Download className="size-3" /> Export
-        </Button>
-      )}
-      <Button variant="ghost" size="sm" className="gap-0.5 rounded-md text-blue-400 hover:text-blue-300 h-6 text-xs" onClick={() => {
-        setEditing(null)
-        setForm({ name: '', code: '', statutory_rule: 'none', current_balance: 0, original_balance: 0, fiscal_year: currentYear, is_active: true, description: '', notes: '' })
-        setShowForm(true)
-      }}>
-        <Plus className="size-3" />
-        Add
+      <Button variant="ghost" size="sm" className="h-6 text-xs gap-0.5" onClick={() => setShowExport(true)}>
+        <Download className="size-3" /> Export
       </Button>
     </div>
-  )
+  ) : null
 
   return (
     <>
       <div className="-ml-4 -mr-4 sm:-ml-6 sm:-mr-6 lg:-ml-8 lg:-mr-8 -mt-4 sm:-mt-6 lg:-mt-8 -mb-4 sm:-mb-6 lg:-mb-8 h-[calc(100vh-56px)] h-[calc(100dvh-60px)] md:h-[calc(100dvh-52px)] flex flex-col overflow-hidden">
-      
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border/70 bg-card shrink-0">
+          <h1 className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">Fund Sources</h1>
+          <Button size="sm" className="h-7 text-xs gap-1" onClick={openCreatePanel}>
+            <Plus className="size-3.5" />
+            Add Fund Source
+          </Button>
+        </div>
         <DataTable
           title="FUND SOURCES"
           toolbarActions={toolbarActions}
@@ -144,7 +146,15 @@ export function FundSources() {
           data={sources}
           loading={loading}
           onRowClick={(s) => { setFlyout(s); loadFundDetails(s.id) }}
-          emptyState={<p className="text-center text-muted-foreground py-6">No fund sources found. Create one to get started.</p>}
+          emptyState={
+            <div className="flex flex-col items-center justify-center gap-3 py-8">
+              <p className="text-sm text-muted-foreground">No fund sources found. Create one to get started.</p>
+              <Button size="sm" variant="outline" className="gap-1" onClick={openCreatePanel}>
+                <Plus className="size-3.5" />
+                Add first fund source
+              </Button>
+            </div>
+          }
           rowKey={(s) => s.id}
           toolbar
           exportable

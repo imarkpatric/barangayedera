@@ -9,6 +9,7 @@ import {
   LogOut,
   Users,
   Home,
+  Upload,
   CheckSquare,
   ClipboardCheck,
   ClipboardList,
@@ -23,6 +24,7 @@ import {
   ArrowUpFromLine,
   ScrollText,
   Download,
+  BookOpen,
 } from 'lucide-react'
 import { getCurrentUser, logout, type Role } from '@/auth/session'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -51,6 +53,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/residents', label: 'Resident Profiles', icon: Users, roles: ['admin', 'staff', 'viewer'] },
       { to: '/households', label: 'Households', icon: Home, roles: ['admin', 'staff'] },
+      { to: '/residents/import', label: 'Bulk Import', icon: Upload, roles: ['admin', 'staff'] },
       { to: '/deceased', label: 'Deceased Records', icon: Skull, roles: ['admin', 'staff'] },
     ],
   },
@@ -67,6 +70,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { to: '/finance/budget', label: 'Budget Overview', icon: Landmark, roles: ['admin', 'staff'] },
       { to: '/finance/appropriations', label: 'Appropriations', icon: ClipboardList, roles: ['admin', 'staff'] },
       { to: '/finance/revenues', label: 'Revenue Tracking', icon: TrendingUp, roles: ['admin', 'staff'] },
+      { to: '/finance/income-accounts', label: 'Income Accounts', icon: BookOpen, roles: ['admin', 'staff'] },
       { to: '/finance/funds', label: 'Fund Sources', icon: Wallet, roles: ['admin', 'staff'] },
       { to: '/finance/disbursements', label: 'Disbursements', icon: ArrowUpFromLine, roles: ['admin', 'staff'] },
       { to: '/finance/audit', label: 'Finance Audit', icon: ScrollText, roles: ['admin', 'staff'] },
@@ -206,20 +210,20 @@ export default function Sidebar({ pinned, onTogglePin, mobileOpen, onMobileOpenC
           'md:sticky md:top-0 md:h-screen md:translate-x-0',
         )}
       >
-        <div className={cn(
-          'flex items-center border-b border-sidebar-border transition-all duration-200',
-          pinned || mobileOpen ? 'h-14 gap-3 px-4' : 'h-14 justify-center',
-        )}>
-          {(pinned || mobileOpen) ? (
+        <div
+          className={cn(
+            'flex items-center border-b border-sidebar-border transition-all duration-200',
+            pinned || mobileOpen ? 'h-14 gap-3 px-4' : 'h-14 justify-center',
+          )}
+        >
+          {pinned || mobileOpen ? (
             <>
               <img
-                src="/icon-logo.png"
-                alt="BarangayOS"
-                className="size-8 shrink-0 rounded-md object-contain"
+                src="/standard-logo.webp"
+                alt="LGU Edera"
+                className="h-10 w-auto rounded-md object-contain"
               />
-              <span className="font-display min-w-0 flex-1 truncate text-sm font-semibold text-sidebar-foreground">
-                B-OS v1.0.1
-              </span>
+
               {pinned && !mobileOpen && (
                 <button
                   type="button"
@@ -271,9 +275,7 @@ export default function Sidebar({ pinned, onTogglePin, mobileOpen, onMobileOpenC
                           to={item.to}
                           className={cn(
                             'relative flex items-center rounded-md font-display text-sm font-light tracking-wide transition-colors',
-                            pinned
-                              ? 'h-9 gap-3 px-3'
-                              : 'h-10 justify-center',
+                            pinned ? 'h-9 gap-3 px-3' : 'h-10 justify-center',
                             active
                               ? 'bg-gold/10 text-gold'
                               : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
@@ -305,10 +307,12 @@ export default function Sidebar({ pinned, onTogglePin, mobileOpen, onMobileOpenC
             </div>
 
             {user && (
-              <div className={cn(
-                'flex',
-                pinned ? 'items-center gap-2' : 'flex-col items-center gap-1',
-              )}>
+              <div
+                className={cn(
+                  'flex',
+                  pinned ? 'items-center gap-2' : 'flex-col items-center gap-1',
+                )}
+              >
                 <div
                   className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent/50 text-xs font-semibold text-sidebar-foreground"
                   title={user.name ?? user.email}
@@ -317,7 +321,9 @@ export default function Sidebar({ pinned, onTogglePin, mobileOpen, onMobileOpenC
                 </div>
                 {pinned && (
                   <div className="min-w-0 flex-1">
-                    <p className="font-display truncate text-sm font-medium text-sidebar-foreground">{user.name ?? user.email}</p>
+                    <p className="font-display truncate text-sm font-medium text-sidebar-foreground">
+                      {user.name ?? user.email}
+                    </p>
                     <p className="truncate text-[11px] text-sidebar-muted capitalize">{user.role}</p>
                   </div>
                 )}
